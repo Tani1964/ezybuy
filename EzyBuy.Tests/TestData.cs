@@ -1,0 +1,33 @@
+using ezybuy.models;
+
+namespace EzyBuy.Tests;
+
+internal static class TestData
+{
+    public static CustomerModel Customer(string id = "c1", string name = "Ada") => new()
+    {
+        Id = id,
+        Name = name,
+        Email = "ada@example.com",
+        PhoneNumber = "123",
+        Address = "1 Main St"
+    };
+
+    public static ProductModel Product(string id = "p1", float price = 2.5f) => new()
+    {
+        Id = id,
+        Name = "Mug",
+        Description = "A mug",
+        Price = price,
+        StockQuantity = 10,
+        CreatedAt = "2026-01-01T00:00:00Z"
+    };
+
+    public static OrderItemModel Item(string productId = "p1", int quantity = 1, float unitPrice = 2.5f) => new()
+    {
+        OrderId = string.Empty,
+        ProductId = productId,
+        Quantity = quantity,
+        UnitPrice = unitPrice
+    };
+}

@@ -1,0 +1,14 @@
+# This repo holds only EzyBuy and its tests; ignore the other projects in this folder.
+/*
+!/.gitignore
+!/ezybuy/
+!/EzyBuy.Tests/
+
+bin/
+obj/
+TestResults/
+.vs/
+.vscode/
+.DS_Store
+*.user
+.env

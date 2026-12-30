@@ -1,0 +1,40 @@
+@ezybuy_HostAddress = http://localhost:5031
+
+GET {{ezybuy_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{ezybuy_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{ezybuy_HostAddress}}/customer
+Content-Type: application/json
+
+{ "id": "c1", "name": "Ada", "email": "ada@example.com", "phoneNumber": "123", "address": "1 Main St" }
+
+###
+
+GET {{ezybuy_HostAddress}}/customer/c1
+
+###
+
+POST {{ezybuy_HostAddress}}/product
+Content-Type: application/json
+
+{ "id": "p1", "name": "Mug", "description": "A mug", "price": 2.5, "stockQuantity": 10, "createdAt": "2026-01-01T00:00:00Z" }
+
+###
+
+POST {{ezybuy_HostAddress}}/order
+Content-Type: application/json
+
+{ "customerId": "c1", "items": [{ "productId": "p1", "quantity": 2 }] }
+
+###
+
+GET {{ezybuy_HostAddress}}/order?customerId=c1
+
+###
