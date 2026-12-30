@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace EzyBuy.Tests.Integration;
@@ -69,6 +71,51 @@ public class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsJsonAsync($"{path}/x1", Body(path, "x1"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"{path}/x1", Body(path, "x2"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"{path}/x2", Body(path, "x2"))).StatusCode);
+    }
+
+    // Prices are sent as raw JSON, so the numbers reach the API exactly as written.
+    private static StringContent ProductJson(string priceField) => new(
+        $$"""{ "id": "p1", "name": "Mug", "description": "A mug", {{priceField}} "stockQuantity": 1, "createdAt": "now" }""",
+        Encoding.UTF8, "application/json");
+
+    [Theory]
+    [InlineData("\"price\": -5,")]
+    [InlineData("\"price\": -0.01,")]
+    [InlineData("\"price\": 2.555,")]
+    [InlineData("\"price\": 10000000000000000,")] // One digit too many for numeric(18,2).
+    [InlineData("")] // Missing: must not quietly become a free product.
+    public async Task CreateProduct_Returns400_AndSavesNothing_ForABadPrice(string priceField)
+    {
+        var response = await _client.PostAsync("/product", ProductJson(priceField));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/product/p1")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("0.01")]
+    [InlineData("2.500")] // Trailing zeros don't change the value.
+    [InlineData("9999999999999999.99")]
+    public async Task CreateProduct_AcceptsAValidPrice(string price)
+    {
+        var response = await _client.PostAsync("/product", ProductJson($"\"price\": {price},"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var saved = await _client.GetFromJsonAsync<JsonElement>("/product/p1");
+        Assert.Equal(decimal.Parse(price, CultureInfo.InvariantCulture), saved.GetProperty("price").GetDecimal());
+    }
+
+    [Fact]
+    public async Task UpdateProduct_Returns400_AndKeepsTheOldPrice_ForABadPrice()
+    {
+        await _client.PostAsJsonAsync("/product", TestData.Product(price: 2.5m));
+
+        var response = await _client.PutAsync("/product/p1", ProductJson("\"price\": -5,"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var saved = await _client.GetFromJsonAsync<JsonElement>("/product/p1");
+        Assert.Equal(2.5m, saved.GetProperty("price").GetDecimal());
     }
 
     [Theory]
