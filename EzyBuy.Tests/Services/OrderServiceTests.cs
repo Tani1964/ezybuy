@@ -8,6 +8,13 @@ public class OrderServiceTests : IDisposable
 {
     private readonly TestDatabase _db = new();
 
+    public OrderServiceTests()
+    {
+        using var context = _db.NewContext();
+        context.Products.AddRange(TestData.Product("p1"), TestData.Product("p2"));
+        context.SaveChanges();
+    }
+
     public void Dispose() => _db.Dispose();
 
     private async Task<OrderModel> CreateOrder(string customerId = "c1", params OrderItemModel[] items)

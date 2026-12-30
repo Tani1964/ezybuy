@@ -13,13 +13,13 @@ internal static class TestData
         Address = "1 Main St"
     };
 
-    public static ProductModel Product(string id = "p1", decimal price = 2.5m) => new()
+    public static ProductModel Product(string id = "p1", decimal price = 2.5m, int stock = 10) => new()
     {
         Id = id,
         Name = "Mug",
         Description = "A mug",
         Price = price,
-        StockQuantity = 10,
+        StockQuantity = stock,
         CreatedAt = "2026-01-01T00:00:00Z"
     };
 

@@ -49,8 +49,15 @@ public class OrderController : ControllerBase
             });
         }
 
-        var order = await _orderService.CreateOrder(request.CustomerId, orderItems);
-        return CreatedAtAction(nameof(GetOrderById), new { orderId = order.Id }, order);
+        try
+        {
+            var order = await _orderService.CreateOrder(request.CustomerId, orderItems);
+            return CreatedAtAction(nameof(GetOrderById), new { orderId = order.Id }, order);
+        }
+        catch (InsufficientStockException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpGet("{orderId}")]

@@ -39,10 +39,32 @@ public class OrderService : IOrderService
             item.OrderId = order.Id;
         }
 
+        // Stock and order are saved together or not at all: leaving this method
+        // before CommitAsync undoes everything done inside the transaction.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        // Always taking products in the same order stops two orders deadlocking.
+        foreach (var item in order.items.OrderBy(item => item.ProductId, StringComparer.Ordinal))
+        {
+            // The check and the change are one SQL statement, so two customers
+            // can't both see the last item as available and both buy it.
+            var updated = await _context.Products
+                .Where(product => product.Id == item.ProductId && product.StockQuantity >= item.Quantity)
+                .ExecuteUpdateAsync(set => set.SetProperty(
+                    product => product.StockQuantity,
+                    product => product.StockQuantity - item.Quantity));
+
+            if (updated == 0)
+            {
+                throw new InsufficientStockException(item.ProductId);
+            }
+        }
+
         // The items belong to the order, so this saves them too.
         _context.Orders.Add(order);
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return order;
     }

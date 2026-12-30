@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ezybuy.Interfaces;
 using ezybuy.Validation;
 
@@ -10,6 +11,7 @@ public class ProductModel : IProduct
     public required string Description { get; set; }
     [Money]
     public required decimal Price { get; set; }
+    [Range(0, int.MaxValue)]
     public int StockQuantity { get; set; }
     public required string CreatedAt { get; set; }
 }

@@ -118,6 +118,82 @@ public class ApiTests : IDisposable
         Assert.Equal(2.5m, saved.GetProperty("price").GetDecimal());
     }
 
+    [Fact]
+    public async Task Product_Returns400_ForNegativeStock()
+    {
+        var product = TestData.Product(stock: -1);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/product", product)).StatusCode);
+
+        await _client.PostAsJsonAsync("/product", TestData.Product(stock: 5));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync("/product/p1", product)).StatusCode);
+        Assert.Equal(5, await Stock("p1"));
+    }
+
+    private async Task<int> Stock(string productId) =>
+        (await _client.GetFromJsonAsync<JsonElement>($"/product/{productId}")).GetProperty("stockQuantity").GetInt32();
+
+    private async Task SeedStock(int p1, int p2)
+    {
+        await _client.PostAsJsonAsync("/customer", TestData.Customer());
+        await _client.PostAsJsonAsync("/product", TestData.Product("p1", stock: p1));
+        await _client.PostAsJsonAsync("/product", TestData.Product("p2", stock: p2));
+    }
+
+    private Task<HttpResponseMessage> Order(params (string ProductId, int Quantity)[] items) =>
+        _client.PostAsJsonAsync("/order", new
+        {
+            customerId = "c1",
+            items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
+        });
+
+    private async Task AssertOrderRejected(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(0, (await _client.GetFromJsonAsync<JsonElement>("/order?customerId=c1")).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Order_ReducesStock_DownToZero()
+    {
+        await SeedStock(p1: 5, p2: 2);
+
+        Assert.Equal(HttpStatusCode.Created, (await Order(("p1", 3), ("p2", 2))).StatusCode);
+
+        Assert.Equal(2, await Stock("p1"));
+        Assert.Equal(0, await Stock("p2"));
+    }
+
+    [Fact]
+    public async Task Order_Returns409_WhenStockIsTooLow()
+    {
+        await SeedStock(p1: 1, p2: 0);
+
+        await AssertOrderRejected(await Order(("p1", 2)));
+
+        Assert.Equal(1, await Stock("p1"));
+    }
+
+    [Fact]
+    public async Task Order_LeavesAllStockAlone_WhenOneProductIsShort()
+    {
+        await SeedStock(p1: 5, p2: 1);
+
+        await AssertOrderRejected(await Order(("p1", 3), ("p2", 2)));
+
+        Assert.Equal(5, await Stock("p1"));
+        Assert.Equal(1, await Stock("p2"));
+    }
+
+    [Fact]
+    public async Task Order_CountsTheSameProductListedTwice()
+    {
+        await SeedStock(p1: 5, p2: 0);
+
+        await AssertOrderRejected(await Order(("p1", 3), ("p1", 3)));
+
+        Assert.Equal(5, await Stock("p1"));
+    }
+
     [Theory]
     [InlineData("/customer/nope")]
     [InlineData("/product/nope")]
