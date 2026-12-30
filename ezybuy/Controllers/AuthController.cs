@@ -3,21 +3,25 @@ using ezybuy.DTOs;
 using ezybuy.services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ezybuy.Controllers;
 
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting(AuthRateLimits.PerAddressPolicy)]
 [Route("[controller]")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly TokenService _tokenService;
+    private readonly AuthRateLimits _rateLimits;
 
-    public AuthController(IAuthService authService, TokenService tokenService)
+    public AuthController(IAuthService authService, TokenService tokenService, AuthRateLimits rateLimits)
     {
         _authService = authService;
         _tokenService = tokenService;
+        _rateLimits = rateLimits;
     }
 
     [HttpPost("register")]
@@ -36,6 +40,14 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
+        // Before the password check, so a blocked guess never finds out if it was right.
+        using var lease = _rateLimits.TryLogin(HttpContext, AuthService.Normalize(request.Email));
+        if (!lease.IsAcquired)
+        {
+            AuthRateLimits.SetRetryAfter(Response, lease);
+            return StatusCode(StatusCodes.Status429TooManyRequests, AuthRateLimits.TooManyAttempts);
+        }
+
         var user = await _authService.CheckLogin(request.Email, request.Password);
         if (user == null)
         {

@@ -99,5 +99,5 @@ public class AuthService : IAuthService
 
     private Task<bool> EmailIsTaken(string email) => _context.Users.AnyAsync(user => user.Email == email);
 
-    private static string Normalize(string email) => email.Trim().ToLowerInvariant();
+    public static string Normalize(string email) => email.Trim().ToLowerInvariant();
 }

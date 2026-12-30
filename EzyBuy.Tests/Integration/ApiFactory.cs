@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Headers;
 using ezybuy.Auth;
 using ezybuy.Data;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -39,6 +41,32 @@ public class ApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    // The in-memory server has no real connections, so tests say which IP they come from.
+    public HttpClient ClientFrom(string ip)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(TestIpHeader, ip);
+        return client;
+    }
+
+    private const string TestIpHeader = "X-Test-Ip";
+
+    private class TestIpFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextStep) =>
+            {
+                if (IPAddress.TryParse(context.Request.Headers[TestIpHeader], out var ip))
+                {
+                    context.Connection.RemoteIpAddress = ip;
+                }
+                return nextStep(context);
+            });
+            next(app);
+        };
+    }
+
     public AppDbContext NewContext() => _db.NewContext();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -50,6 +78,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<AppDbContext>();
             services.AddScoped(_ => _db.NewContext());
+            services.AddSingleton<IStartupFilter, TestIpFilter>();
         });
     }
 
