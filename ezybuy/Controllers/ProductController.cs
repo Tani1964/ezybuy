@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ezybuy.Auth;
 using ezybuy.models;
 using ezybuy.services;
 
@@ -16,6 +18,7 @@ public class ProductController : ControllerBase
         _productService = productService;
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     public async Task<IActionResult> CreateProduct([FromBody] ProductModel product)
     {
@@ -28,6 +31,7 @@ public class ProductController : ControllerBase
         return CreatedAtAction(nameof(GetProductById), new { productId = product.Id }, product);
     }
 
+    [AllowAnonymous]
     [HttpGet("{productId}")]
     public async Task<IActionResult> GetProductById(string productId)
     {
@@ -39,6 +43,7 @@ public class ProductController : ControllerBase
         return Ok(product);
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> GetAllProducts()  
     {
@@ -46,6 +51,7 @@ public class ProductController : ControllerBase
         return Ok(products);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPut("{productId}")]
     public async Task<IActionResult> UpdateProduct(string productId, [FromBody] ProductModel product)
     {

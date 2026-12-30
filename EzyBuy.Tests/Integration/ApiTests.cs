@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using ezybuy.Auth;
 
 namespace EzyBuy.Tests.Integration;
 
@@ -12,7 +13,7 @@ public class ApiTests : IDisposable
     private readonly ApiFactory _factory = new();
     private readonly HttpClient _client;
 
-    public ApiTests() => _client = _factory.CreateClient();
+    public ApiTests() => _client = _factory.ClientFor(Roles.Admin, "admin");
 
     public void Dispose() => _factory.Dispose();
 

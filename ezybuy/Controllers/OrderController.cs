@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using ezybuy.Auth;
+using ezybuy.Interfaces;
 using ezybuy.DTOs;
 using ezybuy.models;
 using ezybuy.services;
@@ -26,6 +28,12 @@ public class OrderController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequest request)
     {
+        // Checked before looking the customer up, so the answer reveals nothing about them.
+        if (!User.CanAccess(request.CustomerId))
+        {
+            return Forbid();
+        }
+
         if (await _customerService.GetCustomerById(request.CustomerId) == null)
         {
             return BadRequest($"Customer '{request.CustomerId}' does not exist.");
@@ -64,7 +72,8 @@ public class OrderController : ControllerBase
     public async Task<IActionResult> GetOrderById(string orderId)
     {
         var order = await _orderService.GetOrderById(orderId);
-        if (order == null)
+        // The same answer for "missing" and "not yours", so ids can't be probed.
+        if (order == null || !User.CanAccess(order.CustomerId))
         {
             return NotFound();
         }
@@ -75,12 +84,30 @@ public class OrderController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetOrdersByCustomerId([FromQuery] string customerId)
     {
+        if (!User.CanAccess(customerId))
+        {
+            return Forbid();
+        }
+
         return Ok(await _orderService.GetOrdersByCustomerId(customerId));
     }
 
     [HttpPut("{orderId}/status")]
     public async Task<IActionResult> UpdateOrderStatus(string orderId, [FromBody] UpdateOrderStatusRequest request)
     {
+        var order = await _orderService.GetOrderById(orderId);
+        if (order == null || !User.CanAccess(order.CustomerId))
+        {
+            return NotFound();
+        }
+
+        // Customers may cancel their order; only admins may move it along.
+        var isCancel = string.Equals(request.Status, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase);
+        if (!isCancel && !User.IsInRole(Roles.Admin))
+        {
+            return Forbid();
+        }
+
         return await _orderService.UpdateOrderStatus(orderId, request.Status) switch
         {
             UpdateStatusResult.Updated => NoContent(),

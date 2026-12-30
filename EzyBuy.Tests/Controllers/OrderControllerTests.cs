@@ -1,7 +1,10 @@
+using System.Security.Claims;
+using ezybuy.Auth;
 using ezybuy.Controllers;
 using ezybuy.DTOs;
 using ezybuy.models;
 using ezybuy.services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -13,7 +16,16 @@ public class OrderControllerTests
     private readonly Mock<ICustomerService> _customers = new();
     private readonly Mock<IProductService> _products = new();
 
-    private OrderController Controller => new(_orders.Object, _customers.Object, _products.Object);
+    private OrderController Controller => new(_orders.Object, _customers.Object, _products.Object)
+    {
+        ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TokenService.CustomerIdClaim, "c1")], "test"))
+            }
+        }
+    };
 
     private static CreateOrderRequest Request(params string[] productIds) => new()
     {

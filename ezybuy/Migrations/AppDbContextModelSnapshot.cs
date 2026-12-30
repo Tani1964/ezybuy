@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230023134_UseDecimalForMoney";
+    public override string LastMigrationId => "20261230025145_AddUsers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -136,6 +136,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Products");
             });
 
+        modelBuilder.Entity("ezybuy.models.UserModel", b =>
+            {
+                b.Property<string>("Id")
+                    .HasColumnType("text");
+
+                b.Property<string>("CustomerId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId")
+                    .IsUnique();
+
+                b.HasIndex("Email")
+                    .IsUnique();
+
+                b.ToTable("Users");
+            });
+
         modelBuilder.Entity("ezybuy.models.OrderModel", b =>
             {
                 b.OwnsMany("ezybuy.models.OrderItemModel", "items", b1 =>
@@ -172,6 +204,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("items");
+            });
+
+        modelBuilder.Entity("ezybuy.models.UserModel", b =>
+            {
+                b.HasOne("ezybuy.models.CustomerModel", null)
+                    .WithOne()
+                    .HasForeignKey("ezybuy.models.UserModel", "CustomerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

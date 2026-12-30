@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<ProductModel> Products { get; set; }
     public DbSet<OrderModel> Orders { get; set; }
     public DbSet<PaymentModel> Payments { get; set; }
+    public DbSet<UserModel> Users { get; set; }
 
     // Every decimal in the app is money: store it exactly, with 2 decimal places.
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -30,6 +31,12 @@ public class AppDbContext : DbContext
             item.WithOwner().HasForeignKey(i => i.OrderId);
             item.Property<int>("Id");
             item.HasKey("Id");
+        });
+
+        modelBuilder.Entity<UserModel>(user =>
+        {
+            user.HasIndex(u => u.Email).IsUnique();
+            user.HasOne<CustomerModel>().WithOne().HasForeignKey<UserModel>(u => u.CustomerId);
         });
     }
 }

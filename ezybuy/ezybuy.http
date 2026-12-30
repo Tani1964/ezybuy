@@ -1,40 +1,55 @@
 @ezybuy_HostAddress = http://localhost:5031
+# Paste the "token" and "customerId" from the login response here.
+@token = 
+@customerId = 
 
 GET {{ezybuy_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
 
-GET {{ezybuy_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
-
-POST {{ezybuy_HostAddress}}/customer
+POST {{ezybuy_HostAddress}}/auth/register
 Content-Type: application/json
 
-{ "id": "c1", "name": "Ada", "email": "ada@example.com", "phoneNumber": "123", "address": "1 Main St" }
+{ "email": "ada@example.com", "password": "correct horse", "name": "Ada", "phoneNumber": "123", "address": "1 Main St" }
 
 ###
 
-GET {{ezybuy_HostAddress}}/customer/c1
+# For admin access, first run: dotnet run -- make-admin ada@example.com
+POST {{ezybuy_HostAddress}}/auth/login
+Content-Type: application/json
+
+{ "email": "ada@example.com", "password": "correct horse" }
 
 ###
 
+GET {{ezybuy_HostAddress}}/customer/{{customerId}}
+Authorization: Bearer {{token}}
+
+###
+
+# Admin only
 POST {{ezybuy_HostAddress}}/product
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "id": "p1", "name": "Mug", "description": "A mug", "price": 2.5, "stockQuantity": 10, "createdAt": "2026-01-01T00:00:00Z" }
 
 ###
 
-POST {{ezybuy_HostAddress}}/order
-Content-Type: application/json
-
-{ "customerId": "c1", "items": [{ "productId": "p1", "quantity": 2 }] }
+GET {{ezybuy_HostAddress}}/product
 
 ###
 
-GET {{ezybuy_HostAddress}}/order?customerId=c1
+POST {{ezybuy_HostAddress}}/order
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "items": [{ "productId": "p1", "quantity": 2 }] }
+
+###
+
+GET {{ezybuy_HostAddress}}/order?customerId={{customerId}}
+Authorization: Bearer {{token}}
 
 ###
