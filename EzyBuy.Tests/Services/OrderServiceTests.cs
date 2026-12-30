@@ -87,7 +87,7 @@ public class OrderServiceTests : IDisposable
         var order = await CreateOrder();
 
         using (var context = _db.NewContext())
-            Assert.True(await new OrderService(context).UpdateOrderStatus(order.Id, status));
+            Assert.Equal(UpdateStatusResult.Updated, await new OrderService(context).UpdateOrderStatus(order.Id, status));
 
         Assert.Equal(OrderStatus.Shipped, (await Load(order.Id))!.Status);
     }
@@ -101,15 +101,15 @@ public class OrderServiceTests : IDisposable
         var order = await CreateOrder();
 
         using (var context = _db.NewContext())
-            Assert.False(await new OrderService(context).UpdateOrderStatus(order.Id, status));
+            Assert.Equal(UpdateStatusResult.InvalidStatus, await new OrderService(context).UpdateOrderStatus(order.Id, status));
 
         Assert.Equal(OrderStatus.Pending, (await Load(order.Id))!.Status);
     }
 
     [Fact]
-    public async Task UpdateOrderStatus_ReturnsFalse_WhenMissing()
+    public async Task UpdateOrderStatus_ReportsNotFound_WhenMissing()
     {
         using var context = _db.NewContext();
-        Assert.False(await new OrderService(context).UpdateOrderStatus("nope", "Shipped"));
+        Assert.Equal(UpdateStatusResult.OrderNotFound, await new OrderService(context).UpdateOrderStatus("nope", "Shipped"));
     }
 }

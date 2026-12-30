@@ -194,6 +194,77 @@ public class ApiTests : IDisposable
         Assert.Equal(5, await Stock("p1"));
     }
 
+    // Stock starts at 5 and 2; the order takes 3 and 2.
+    private async Task<string> PlaceOrder()
+    {
+        await SeedStock(p1: 5, p2: 2);
+        var response = await Order(("p1", 3), ("p2", 2));
+        var order = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return $"/order/{order.GetProperty("id").GetString()}";
+    }
+
+    private async Task<HttpStatusCode> SetStatus(string orderUrl, string status) =>
+        (await _client.PutAsJsonAsync($"{orderUrl}/status", new { status })).StatusCode;
+
+    private async Task AssertStatus(string orderUrl, string expected) =>
+        Assert.Equal(expected,
+            (await _client.GetFromJsonAsync<JsonElement>(orderUrl)).GetProperty("status").GetString());
+
+    [Theory]
+    [InlineData("Pending")]
+    [InlineData("Processing")]
+    public async Task Cancel_PutsTheStockBack_BeforeShipping(string statusBefore)
+    {
+        var order = await PlaceOrder();
+        await SetStatus(order, statusBefore);
+
+        Assert.Equal(HttpStatusCode.NoContent, await SetStatus(order, "Cancelled"));
+
+        await AssertStatus(order, "Cancelled");
+        Assert.Equal(5, await Stock("p1"));
+        Assert.Equal(2, await Stock("p2"));
+    }
+
+    [Fact]
+    public async Task Cancel_Twice_PutsTheStockBackOnce()
+    {
+        var order = await PlaceOrder();
+
+        Assert.Equal(HttpStatusCode.NoContent, await SetStatus(order, "Cancelled"));
+        Assert.Equal(HttpStatusCode.NoContent, await SetStatus(order, "Cancelled"));
+
+        Assert.Equal(5, await Stock("p1"));
+        Assert.Equal(2, await Stock("p2"));
+    }
+
+    [Theory]
+    [InlineData("Shipped", "Cancelled")]
+    [InlineData("Delivered", "Cancelled")]
+    [InlineData("Delivered", "Pending")]
+    public async Task Status_Returns409_WhenTheChangeIsNotAllowed(string from, string to)
+    {
+        var order = await PlaceOrder();
+        await SetStatus(order, from);
+
+        Assert.Equal(HttpStatusCode.Conflict, await SetStatus(order, to));
+
+        await AssertStatus(order, from);
+        Assert.Equal(2, await Stock("p1"));
+        Assert.Equal(0, await Stock("p2"));
+    }
+
+    [Fact]
+    public async Task CancelledOrder_CannotBeReopened()
+    {
+        var order = await PlaceOrder();
+        await SetStatus(order, "Cancelled");
+
+        Assert.Equal(HttpStatusCode.Conflict, await SetStatus(order, "Shipped"));
+
+        await AssertStatus(order, "Cancelled");
+        Assert.Equal(5, await Stock("p1"));
+    }
+
     [Theory]
     [InlineData("/customer/nope")]
     [InlineData("/product/nope")]

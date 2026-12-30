@@ -12,6 +12,7 @@ public interface IOrder
     string CreatedAt { get; set; }
 }
 
+// Keep these in order: OrderService only lets an order move forward.
 public enum OrderStatus
 {
     Pending,

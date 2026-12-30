@@ -81,16 +81,12 @@ public class OrderController : ControllerBase
     [HttpPut("{orderId}/status")]
     public async Task<IActionResult> UpdateOrderStatus(string orderId, [FromBody] UpdateOrderStatusRequest request)
     {
-        if (await _orderService.GetOrderById(orderId) == null)
+        return await _orderService.UpdateOrderStatus(orderId, request.Status) switch
         {
-            return NotFound();
-        }
-
-        if (!await _orderService.UpdateOrderStatus(orderId, request.Status))
-        {
-            return BadRequest($"'{request.Status}' is not a valid order status.");
-        }
-
-        return NoContent();
+            UpdateStatusResult.Updated => NoContent(),
+            UpdateStatusResult.OrderNotFound => NotFound(),
+            UpdateStatusResult.InvalidStatus => BadRequest($"'{request.Status}' is not a valid order status."),
+            _ => Conflict($"This order cannot be changed to '{request.Status}'.")
+        };
     }
 }

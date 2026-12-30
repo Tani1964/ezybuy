@@ -10,7 +10,7 @@ public interface IOrderService
     Task<OrderModel> CreateOrder(string customerId, List<OrderItemModel> orderItems);
     Task<OrderModel?> GetOrderById(string orderId);
     Task<List<OrderModel>> GetOrdersByCustomerId(string customerId);
-    Task<bool> UpdateOrderStatus(string orderId, string status);
+    Task<UpdateStatusResult> UpdateOrderStatus(string orderId, string status);
 }
 
 public class OrderService : IOrderService
@@ -82,22 +82,70 @@ public class OrderService : IOrderService
             .ToListAsync();
     }
 
-    public async Task<bool> UpdateOrderStatus(string orderId, string status)
+    public async Task<UpdateStatusResult> UpdateOrderStatus(string orderId, string status)
     {
-        var order = await GetOrderById(orderId);
-
         // TryParse also accepts numbers such as "99", so check the value really exists.
-        if (order == null
-            || !Enum.TryParse(status, ignoreCase: true, out OrderStatus newStatus)
+        if (!Enum.TryParse(status, ignoreCase: true, out OrderStatus newStatus)
             || !Enum.IsDefined(newStatus))
         {
-            return false;
+            return UpdateStatusResult.InvalidStatus;
         }
 
-        order.Status = newStatus;
+        var order = await _context.Orders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(order => order.Id == orderId);
 
-        await _context.SaveChangesAsync();
+        if (order == null)
+        {
+            return UpdateStatusResult.OrderNotFound;
+        }
 
-        return true;
+        // Asking for the current status again is harmless: nothing to do.
+        if (order.Status == newStatus)
+        {
+            return UpdateStatusResult.Updated;
+        }
+
+        if (!CanChangeStatus(order.Status, newStatus))
+        {
+            return UpdateStatusResult.NotAllowed;
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        // Only succeeds if the status is still the one we checked above, so two
+        // requests at the same moment can't both cancel and restore stock twice.
+        var updated = await _context.Orders
+            .Where(o => o.Id == orderId && o.Status == order.Status)
+            .ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, newStatus));
+
+        if (updated == 0)
+        {
+            return UpdateStatusResult.NotAllowed;
+        }
+
+        if (newStatus == OrderStatus.Cancelled)
+        {
+            // Same product order as CreateOrder, to avoid deadlocks.
+            foreach (var item in order.items.OrderBy(item => item.ProductId, StringComparer.Ordinal))
+            {
+                await _context.Products
+                    .Where(product => product.Id == item.ProductId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(
+                        product => product.StockQuantity,
+                        product => product.StockQuantity + item.Quantity));
+            }
+        }
+
+        await transaction.CommitAsync();
+
+        return UpdateStatusResult.Updated;
     }
+
+    private static bool CanChangeStatus(OrderStatus from, OrderStatus to) => (from, to) switch
+    {
+        (OrderStatus.Cancelled, _) => false,
+        (_, OrderStatus.Cancelled) => from is OrderStatus.Pending or OrderStatus.Processing,
+        _ => to > from // Statuses are declared in order, so this means "forward only".
+    };
 }
