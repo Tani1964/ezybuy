@@ -43,7 +43,7 @@ public class ProductServiceTests : IDisposable
         using (var context = _db.NewContext())
             await new ProductService(context).CreateProduct(TestData.Product());
 
-        var changed = TestData.Product(price: 9.5f);
+        var changed = TestData.Product(price: 9.5m);
         changed.Name = "Cup";
         changed.Description = "A cup";
         changed.StockQuantity = 3;

@@ -46,7 +46,7 @@ public class OrderControllerTests
     {
         List<OrderItemModel>? sent = null;
         _customers.Setup(s => s.GetCustomerById("c1")).ReturnsAsync(TestData.Customer());
-        _products.Setup(s => s.GetProductById("p1")).ReturnsAsync(TestData.Product(price: 7f));
+        _products.Setup(s => s.GetProductById("p1")).ReturnsAsync(TestData.Product(price: 7m));
         _orders.Setup(s => s.CreateOrder("c1", It.IsAny<List<OrderItemModel>>()))
             .Callback<string, List<OrderItemModel>>((_, items) => sent = items)
             .ReturnsAsync(new OrderModel { Id = "o1", CustomerId = "c1", items = [], CreatedAt = "now" });
@@ -54,7 +54,7 @@ public class OrderControllerTests
         Assert.IsType<CreatedAtActionResult>(await Controller.CreateOrder(Request("p1")));
 
         var item = Assert.Single(sent!);
-        Assert.Equal(7f, item.UnitPrice);
+        Assert.Equal(7m, item.UnitPrice);
         Assert.Equal(2, item.Quantity);
     }
 }

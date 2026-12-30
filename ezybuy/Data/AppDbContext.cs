@@ -14,6 +14,12 @@ public class AppDbContext : DbContext
     public DbSet<OrderModel> Orders { get; set; }
     public DbSet<PaymentModel> Payments { get; set; }
 
+    // Every decimal in the app is money: store it exactly, with 2 decimal places.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Order items only exist as part of an order: they get their own table,

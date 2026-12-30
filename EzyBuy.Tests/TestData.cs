@@ -13,7 +13,7 @@ internal static class TestData
         Address = "1 Main St"
     };
 
-    public static ProductModel Product(string id = "p1", float price = 2.5f) => new()
+    public static ProductModel Product(string id = "p1", decimal price = 2.5m) => new()
     {
         Id = id,
         Name = "Mug",
@@ -23,7 +23,7 @@ internal static class TestData
         CreatedAt = "2026-01-01T00:00:00Z"
     };
 
-    public static OrderItemModel Item(string productId = "p1", int quantity = 1, float unitPrice = 2.5f) => new()
+    public static OrderItemModel Item(string productId = "p1", int quantity = 1, decimal unitPrice = 2.5m) => new()
     {
         OrderId = string.Empty,
         ProductId = productId,

@@ -27,11 +27,21 @@ public class OrderServiceTests : IDisposable
     public async Task CreateOrder_CalculatesTotal_AndStartsPending()
     {
         var order = await CreateOrder("c1",
-            TestData.Item("p1", quantity: 2, unitPrice: 2.5f),
-            TestData.Item("p2", quantity: 3, unitPrice: 10f));
+            TestData.Item("p1", quantity: 2, unitPrice: 2.5m),
+            TestData.Item("p2", quantity: 3, unitPrice: 10m));
 
-        Assert.Equal(35f, order.TotalAmount);
+        Assert.Equal(35m, order.TotalAmount);
         Assert.Equal(OrderStatus.Pending, order.Status);
+    }
+
+    [Fact]
+    public async Task CreateOrder_KeepsMoneyExact()
+    {
+        var order = await CreateOrder("c1",
+            TestData.Item("p1", quantity: 3, unitPrice: 0.10m),
+            TestData.Item("p2", quantity: 1, unitPrice: 1234567.89m));
+
+        Assert.Equal(1234568.19m, (await Load(order.Id))!.TotalAmount);
     }
 
     [Fact]

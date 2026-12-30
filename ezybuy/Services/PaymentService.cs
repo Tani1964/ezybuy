@@ -4,13 +4,13 @@ namespace ezybuy.services;
 
 interface IPaymentService
 {
-    void ProcessPayment(string orderId, float amount);
+    void ProcessPayment(string orderId, decimal amount);
     bool ValidatePayment(string paymentDetails);
 }
 
 class PaymentService : IPaymentService
 {
-    public void ProcessPayment(string orderId, float amount)
+    public void ProcessPayment(string orderId, decimal amount)
     {
         // Implement payment processing logic here
     }

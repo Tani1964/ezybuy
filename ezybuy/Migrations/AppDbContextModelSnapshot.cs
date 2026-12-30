@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230022824_InitialCreate";
+    public override string LastMigrationId => "20261230023134_UseDecimalForMoney";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -68,8 +68,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Status")
                     .HasColumnType("integer");
 
-                b.Property<float>("TotalAmount")
-                    .HasColumnType("real");
+                b.Property<decimal>("TotalAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
 
                 b.HasKey("Id");
 
@@ -81,8 +82,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Id")
                     .HasColumnType("text");
 
-                b.Property<float>("Amount")
-                    .HasColumnType("real");
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
 
                 b.Property<string>("CreatedAt")
                     .IsRequired()
@@ -122,8 +124,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.Property<float>("Price")
-                    .HasColumnType("real");
+                b.Property<decimal>("Price")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
 
                 b.Property<int>("StockQuantity")
                     .HasColumnType("integer");
@@ -154,8 +157,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("Quantity")
                             .HasColumnType("integer");
 
-                        b1.Property<float>("UnitPrice")
-                            .HasColumnType("real");
+                        b1.Property<decimal>("UnitPrice")
+                            .HasPrecision(18, 2)
+                            .HasColumnType("numeric(18,2)");
 
                         b1.HasKey("Id");
 
